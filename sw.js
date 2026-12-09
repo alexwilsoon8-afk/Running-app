@@ -1,6 +1,6 @@
 // Uses the network when it can, so all the files come from one version, and
 // falls back to the saved copy so the app runs without Wi-Fi.
-const CACHE = "c25k-v4";
+const CACHE = "c25k-v5";
 const NETWORK_WAIT_MS = 3000;
 const FILES = [
   "./",
@@ -51,7 +51,10 @@ async function respond(event) {
   return Promise.race([network.catch(() => cached), slowNetwork]);
 }
 
+// Only the app's own files. Requests to Spotify and other services go straight
+// through, so their sign-in headers are never dropped or their replies cached.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(respond(event));
 });
