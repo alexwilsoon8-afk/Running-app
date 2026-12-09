@@ -1,0 +1,27 @@
+name: DashDeck car launcher
+
+on:
+  push:
+    paths:
+      - "car-launcher/**"
+      - ".github/workflows/car-launcher.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: car-launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Test and build APK
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DashDeck-apk
+          path: car-launcher/app/build/outputs/apk/debug/app-debug.apk

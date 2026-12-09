@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="32dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="32dp"
+        android:paddingBottom="48dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/settings"
+            android:textColor="@color/text"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <!-- 1. Setup -->
+        <TextView style="@style/SectionHeader" android:text="1. Setup" />
+
+        <Button
+            android:id="@+id/setHome"
+            style="@style/BigButton"
+            android:layout_width="match_parent"
+            android:text="Make DashDeck my Home screen" />
+
+        <Button
+            android:id="@+id/allowNotifications"
+            style="@style/BigButton"
+            android:layout_width="match_parent"
+            android:layout_marginTop="10dp"
+            android:text="Allow song and Waze info" />
+
+        <TextView
+            android:id="@+id/notificationStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="14sp" />
+
+        <!-- 2. Look -->
+        <TextView style="@style/SectionHeader" android:text="2. Colours and background" />
+
+        <LinearLayout
+            android:id="@+id/swatches"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/pickWallpaper"
+                style="@style/BigButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Choose background picture" />
+
+            <Button
+                android:id="@+id/clearWallpaper"
+                style="@style/BigButton"
+                android:layout_width="0dp"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:text="Plain black" />
+        </LinearLayout>
+
+        <!-- 3. Layout -->
+        <TextView style="@style/SectionHeader" android:text="3. Home screen panels" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Left" android:textSize="14sp" />
+                <Spinner android:id="@+id/slotSpinner0" android:layout_width="match_parent" android:layout_height="56dp" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Middle" android:textSize="14sp" />
+                <Spinner android:id="@+id/slotSpinner1" android:layout_width="match_parent" android:layout_height="56dp" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Right" android:textSize="14sp" />
+                <Spinner android:id="@+id/slotSpinner2" android:layout_width="match_parent" android:layout_height="56dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Dock apps: tap an empty + on the home screen to add one, or press and hold an app to swap it."
+            android:textSize="14sp" />
+
+        <!-- 4. Car data -->
+        <TextView style="@style/SectionHeader" android:text="4. Car data (OBD-II)" />
+
+        <Switch
+            android:id="@+id/obdEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Read live data from the car"
+            android:textColor="@color/text"
+            android:textSize="17sp" />
+
+        <Button
+            android:id="@+id/pickObd"
+            style="@style/BigButton"
+            android:layout_width="match_parent"
+            android:layout_marginTop="6dp"
+            android:text="Choose OBD adapter" />
+
+        <TextView
+            android:id="@+id/obdHelp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Plug the adapter into the port under the dash (driver's side, near your knee). Pair it in the head unit's Bluetooth settings first. The PIN is usually 1234 or 0000."
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

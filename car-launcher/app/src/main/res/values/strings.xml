@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DashDeck</string>
+    <string name="all_apps">All apps</string>
+    <string name="settings">Settings</string>
+    <string name="pick_app">Choose an app for this spot</string>
+</resources>
