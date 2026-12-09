@@ -1,6 +1,6 @@
 // Uses the network when it can, so all the files come from one version, and
 // falls back to the saved copy so the app runs without Wi-Fi.
-const CACHE = "c25k-v5";
+const CACHE = "c25k-v6";
 const NETWORK_WAIT_MS = 3000;
 const FILES = [
   "./",

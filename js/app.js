@@ -37,6 +37,8 @@ const ZONE_POPUP_MS = 8000;
 const SPOTIFY_POLL_MS = 5000;
 const SPOTIFY_REFRESH_DELAY_MS = 700;
 const SPOTIFY_VOLUME_STEP = 10;
+// Shown before each run, so it's easy to check the tablet has updated.
+const APP_VERSION = "6";
 
 const $ = (id) => document.getElementById(id);
 
@@ -457,7 +459,8 @@ function resetZonePopups() {
 // Spotify
 
 function renderSpotifyStatus() {
-  $("spotify-status").textContent = spotify.connected ? "Spotify connected" : "Spotify not connected";
+  $("spotify-status").textContent =
+    `${spotify.connected ? "Spotify connected" : "Spotify not connected"} · app version ${APP_VERSION}`;
   $("spotify-connect").hidden = spotify.connected;
   $("spotify-disconnect").hidden = !spotify.connected;
   $("spotify-message").textContent = spotifyNotice ?? "";
@@ -492,7 +495,7 @@ async function refreshNowPlaying() {
       : "Open Spotify and start a song";
     setPlayIcon(Boolean(state?.is_playing));
   } catch (error) {
-    track.textContent = error instanceof SpotifyError ? error.message : "Spotify unavailable";
+    track.textContent = error instanceof SpotifyError ? error.message : "Couldn't reach Spotify";
     $("spotify-bar").hidden = !spotify.connected;
   }
 }
@@ -510,7 +513,7 @@ async function spotifyAction(action) {
     await action();
     setTimeout(refreshNowPlaying, SPOTIFY_REFRESH_DELAY_MS);
   } catch (error) {
-    showBanner(error instanceof SpotifyError ? error.message : "Spotify didn't respond. Try again.");
+    showBanner(error instanceof SpotifyError ? error.message : "Couldn't reach Spotify. Check the tablet is online.");
   }
 }
 

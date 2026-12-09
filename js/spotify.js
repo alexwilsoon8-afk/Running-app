@@ -147,7 +147,10 @@ export class SpotifyRemote {
     }
     if (response.status === 404) throw new SpotifyError(NO_PLAYER);
     if (response.status === 403) throw new SpotifyError("Spotify didn't allow that on this device.");
-    throw new SpotifyError("Spotify didn't respond. Try again.");
+    if (response.status === 401) {
+      throw new SpotifyError("Spotify sign-in stopped working. Disconnect Spotify, then connect it again.");
+    }
+    throw new SpotifyError(`Spotify didn't respond (error ${response.status}). Try again.`);
   }
 
   // Null when nothing is playing on any device.
