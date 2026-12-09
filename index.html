@@ -102,6 +102,15 @@
         <p id="prep-hr-message" class="message"></p>
         <button type="button" id="prep-connect" class="secondary">Connect heart rate</button>
       </section>
+      <section class="panel">
+        <p>Spotify: music controls on the run screen. Spotify plays in its own app on this tablet.</p>
+        <p id="spotify-status" class="status"></p>
+        <p id="spotify-message"></p>
+        <div class="panel-buttons">
+          <button type="button" id="spotify-connect" class="secondary">Connect Spotify</button>
+          <button type="button" id="spotify-disconnect" class="secondary">Disconnect Spotify</button>
+        </div>
+      </section>
       <div class="actions">
         <button type="button" id="prep-back" class="secondary">Back</button>
         <button type="button" id="prep-start" class="primary">Start run</button>
@@ -157,6 +166,24 @@
           <span id="run-left" class="tile-value"></span>
         </div>
       </footer>
+
+      <div id="spotify-bar" class="spotify-bar" hidden>
+        <span id="spotify-track" class="spotify-track"></span>
+        <div class="spotify-controls">
+          <button type="button" id="sp-prev" class="ghost" aria-label="Previous track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z" /></svg>
+          </button>
+          <button type="button" id="sp-play" class="ghost" aria-label="Play music">
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z" /></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+          </button>
+          <button type="button" id="sp-next" class="ghost" aria-label="Next track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z" /></svg>
+          </button>
+          <button type="button" id="sp-down" class="ghost">Vol &minus;</button>
+          <button type="button" id="sp-up" class="ghost">Vol +</button>
+        </div>
+      </div>
 
       <div class="run-progress">
         <div class="run-progress-text">

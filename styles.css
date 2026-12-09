@@ -377,7 +377,7 @@ legend {
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(84px, 10%) minmax(0, 56fr) minmax(0, 26fr) auto;
+  grid-template-rows: minmax(84px, 10%) minmax(0, 56fr) minmax(0, 26fr) auto auto;
   background: var(--seg-run);
   transition: background-color 0.6s ease;
   touch-action: manipulation;
@@ -557,6 +557,45 @@ legend {
 .tile-detail {
   font-size: 24px;
   font-weight: 600;
+}
+
+.spotify-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px 12px;
+}
+
+.spotify-track {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-controls {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.spotify-controls button {
+  display: grid;
+  place-items: center;
+  padding: 8px 16px;
+}
+
+.spotify-controls svg {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+
+.panel-buttons {
+  display: flex;
+  gap: 12px;
 }
 
 .run-progress {

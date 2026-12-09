@@ -20,6 +20,7 @@ import {
   zoneFor,
 } from "./engine.js";
 import { createCheckin } from "./checkin.js";
+import { SpotifyError, SpotifyRemote } from "./spotify.js";
 import { HeartRateMonitor } from "./heart-rate.js";
 import { beep, say, unlockAudio } from "./cues.js";
 import { loadData, newProfile, saveData } from "./store.js";
@@ -33,6 +34,9 @@ const CUE_MAX_GAP_SECONDS = 3;
 const ZONE_HOLD_MS = 15000;
 const ZONE_POPUP_REPEAT_MS = 180000;
 const ZONE_POPUP_MS = 8000;
+const SPOTIFY_POLL_MS = 5000;
+const SPOTIFY_REFRESH_DELAY_MS = 700;
+const SPOTIFY_VOLUME_STEP = 10;
 
 const $ = (id) => document.getElementById(id);
 
@@ -51,6 +55,9 @@ let zoneCandidate = null;
 let zoneShown = null;
 let zoneShownAt = {};
 let zonePopupTimer = null;
+const spotify = new SpotifyRemote();
+let spotifyNotice = null;
+let spotifyTimer = null;
 let recentHr = [];
 let bannerTimer = null;
 let wakeLock = null;
@@ -181,6 +188,7 @@ function openPrep(profile) {
   $("prep-hr").hidden = !profile.useHr;
   $("prep-hr-message").textContent = "";
   renderHrStatus();
+  renderSpotifyStatus();
   showScreen("prep");
 }
 
@@ -242,6 +250,7 @@ function beginRun(state) {
   hrHighSince = null;
   resetZonePopups();
   buildProgressBar();
+  startSpotify();
   $("run-paused").hidden = true;
   $("run-main").hidden = false;
   $("pause-button").textContent = "Pause";
@@ -445,6 +454,70 @@ function resetZonePopups() {
   hideZonePopup();
 }
 
+// Spotify
+
+function renderSpotifyStatus() {
+  $("spotify-status").textContent = spotify.connected ? "Spotify connected" : "Spotify not connected";
+  $("spotify-connect").hidden = spotify.connected;
+  $("spotify-disconnect").hidden = !spotify.connected;
+  $("spotify-message").textContent = spotifyNotice ?? "";
+  spotifyNotice = null;
+}
+
+async function connectSpotify() {
+  try {
+    await spotify.connect();
+  } catch {
+    $("spotify-message").textContent = "Couldn't open Spotify sign-in. Check the tablet is online.";
+  }
+}
+
+function startSpotify() {
+  clearInterval(spotifyTimer);
+  $("spotify-bar").hidden = !spotify.connected;
+  if (!spotify.connected) return;
+  refreshNowPlaying();
+  spotifyTimer = setInterval(() => {
+    if (!document.hidden) refreshNowPlaying();
+  }, SPOTIFY_POLL_MS);
+}
+
+async function refreshNowPlaying() {
+  const track = $("spotify-track");
+  try {
+    const state = await spotify.state();
+    const item = state?.item;
+    track.textContent = item
+      ? `${item.name} · ${item.artists?.map((artist) => artist.name).join(", ") ?? ""}`
+      : "Open Spotify and start a song";
+    setPlayIcon(Boolean(state?.is_playing));
+  } catch (error) {
+    track.textContent = error instanceof SpotifyError ? error.message : "Spotify unavailable";
+    $("spotify-bar").hidden = !spotify.connected;
+  }
+}
+
+function setPlayIcon(playing) {
+  const button = $("sp-play");
+  button.setAttribute("aria-label", playing ? "Pause music" : "Play music");
+  // SVG elements have no hidden property, so set the attribute.
+  button.querySelector(".icon-play").toggleAttribute("hidden", playing);
+  button.querySelector(".icon-pause").toggleAttribute("hidden", !playing);
+}
+
+async function spotifyAction(action) {
+  try {
+    await action();
+    setTimeout(refreshNowPlaying, SPOTIFY_REFRESH_DELAY_MS);
+  } catch (error) {
+    showBanner(error instanceof SpotifyError ? error.message : "Spotify didn't respond. Try again.");
+  }
+}
+
+function changeSpotifyVolume(change) {
+  return spotifyAction(async () => showBanner(`Volume ${await spotify.changeVolume(change)}%`));
+}
+
 function showBanner(text, alert = false) {
   const banner = $("banner");
   banner.textContent = text;
@@ -534,6 +607,7 @@ function endRun(reason) {
   persistRun();
   releaseWakeLock();
   setLocked(false);
+  clearInterval(spotifyTimer);
   renderFinish();
 }
 
@@ -729,6 +803,16 @@ function bindEvents() {
   $("journey-back").addEventListener("click", renderHome);
   $("prep-back").addEventListener("click", renderHome);
   $("prep-connect").addEventListener("click", () => pairHr("prep-hr-message"));
+  $("spotify-connect").addEventListener("click", connectSpotify);
+  $("spotify-disconnect").addEventListener("click", () => {
+    spotify.disconnect();
+    renderSpotifyStatus();
+  });
+  $("sp-prev").addEventListener("click", () => spotifyAction(() => spotify.previous()));
+  $("sp-play").addEventListener("click", () => spotifyAction(async () => setPlayIcon(await spotify.togglePlay())));
+  $("sp-next").addEventListener("click", () => spotifyAction(() => spotify.next()));
+  $("sp-down").addEventListener("click", () => changeSpotifyVolume(-SPOTIFY_VOLUME_STEP));
+  $("sp-up").addEventListener("click", () => changeSpotifyVolume(SPOTIFY_VOLUME_STEP));
   $("prep-start").addEventListener("click", () => startRun(selected));
   $("pause-button").addEventListener("click", () => (run.resumedAt ? pauseRun() : resumeRun()));
   $("resume-button").addEventListener("click", resumeRun);
@@ -777,6 +861,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  spotifyNotice = await spotify.finishConnect();
   plan = await (await fetch("plan.json")).json();
   const questions = await (await fetch("checkinQuestions.json")).json();
   checkin = createCheckin({ data, plan, questions, showScreen, renderHome });

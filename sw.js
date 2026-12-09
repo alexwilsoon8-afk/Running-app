@@ -1,6 +1,6 @@
 // Uses the network when it can, so all the files come from one version, and
 // falls back to the saved copy so the app runs without Wi-Fi.
-const CACHE = "c25k-v3";
+const CACHE = "c25k-v4";
 const NETWORK_WAIT_MS = 3000;
 const FILES = [
   "./",
@@ -15,6 +15,7 @@ const FILES = [
   "js/cues.js",
   "js/engine.js",
   "js/heart-rate.js",
+  "js/spotify.js",
   "js/store.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
