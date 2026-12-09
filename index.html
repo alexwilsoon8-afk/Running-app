@@ -124,6 +124,10 @@
 
       <section class="run-centre">
         <div id="banner" class="banner" role="status"></div>
+        <button type="button" id="zone-popup" class="zone-popup" aria-live="polite">
+          <strong id="zone-popup-title"></strong>
+          <span id="zone-popup-text"></span>
+        </button>
         <div id="run-main" class="run-main">
           <div id="run-label" class="run-label"></div>
           <div id="run-countdown" class="run-countdown"></div>
@@ -153,6 +157,14 @@
           <span id="run-left" class="tile-value"></span>
         </div>
       </footer>
+
+      <div class="run-progress">
+        <div class="run-progress-text">
+          <strong id="progress-now"></strong>
+          <span id="progress-ahead"></span>
+        </div>
+        <div id="run-progress-track" class="run-progress-track" role="img"></div>
+      </div>
 
       <div id="lock-overlay" class="lock-overlay" hidden>
         <div class="lock-hint">

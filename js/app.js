@@ -8,8 +8,10 @@ import {
   calculateZones,
   cuesBetween,
   describeIntervals,
+  describeProgress,
   describeSession,
   formatClock,
+  intervalProgress,
   locate,
   nextDay,
   spokenSegment,
@@ -28,6 +30,9 @@ const HR_HIGH_REPEAT_MS = 60000;
 const UNLOCK_HOLD_MS = 2000;
 const BANNER_MS = 5000;
 const CUE_MAX_GAP_SECONDS = 3;
+const ZONE_HOLD_MS = 15000;
+const ZONE_POPUP_REPEAT_MS = 180000;
+const ZONE_POPUP_MS = 8000;
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,6 +46,11 @@ let lastElapsed = 0;
 let lastSave = 0;
 let hrHighSince = null;
 let lastHrBanner = 0;
+let liveZone = null;
+let zoneCandidate = null;
+let zoneShown = null;
+let zoneShownAt = {};
+let zonePopupTimer = null;
 let recentHr = [];
 let bannerTimer = null;
 let wakeLock = null;
@@ -230,6 +240,8 @@ function beginRun(state) {
   lastElapsed = elapsedSeconds();
   lastSave = Date.now();
   hrHighSince = null;
+  resetZonePopups();
+  buildProgressBar();
   $("run-paused").hidden = true;
   $("run-main").hidden = false;
   $("pause-button").textContent = "Pause";
@@ -257,6 +269,7 @@ function tick() {
   }
   checkHrCeiling();
   renderRun();
+  checkZoneChange();
   if (Date.now() - lastSave >= SAVE_EVERY_MS) {
     persistRun();
     lastSave = Date.now();
@@ -301,7 +314,34 @@ function renderRun() {
   $("switch-button").hidden = !canSwitch;
   $("switch-button").textContent = `Switch to ${other.name}`;
 
+  renderProgress(elapsed);
   renderRunHr();
+}
+
+function buildProgressBar() {
+  const track = $("run-progress-track");
+  track.replaceChildren();
+  for (const segment of run.segments) {
+    const piece = document.createElement("span");
+    piece.className = `progress-seg progress-${segment.type}`;
+    piece.style.flexGrow = segment.seconds;
+    piece.append(Object.assign(document.createElement("span"), { className: "progress-fill" }));
+    track.append(piece);
+  }
+}
+
+function renderProgress(elapsed) {
+  const { now, ahead } = describeProgress(intervalProgress(run.segments, elapsed));
+  $("progress-now").textContent = now;
+  $("progress-ahead").textContent = ahead;
+  const track = $("run-progress-track");
+  track.setAttribute("aria-valuetext", `${now}, ${ahead}`);
+  let start = 0;
+  run.segments.forEach((segment, i) => {
+    const done = Math.min(Math.max((elapsed - start) / segment.seconds, 0), 1);
+    track.children[i].firstChild.style.width = `${done * 100}%`;
+    start += segment.seconds;
+  });
 }
 
 function renderRunHr() {
@@ -334,6 +374,7 @@ function renderRunHr() {
     detail.textContent = "Tap to connect";
   }
 
+  liveZone = run.resumedAt ? zone : null;
   let background = place.segment.type;
   if (!run.resumedAt) background = "paused";
   else if (zone != null) background = `zone${zone}`;
@@ -361,6 +402,47 @@ function checkHrCeiling() {
     lastHrBanner = now;
     showBanner("HR high, consider walking", true);
   }
+}
+
+// A zone must hold for a while before it counts, so heart rate hovering on a
+// boundary doesn't flash pop-ups, and each zone's pop-up rests between showings.
+function checkZoneChange() {
+  const now = Date.now();
+  if (!liveZone || liveZone === zoneShown) {
+    zoneCandidate = null;
+    return;
+  }
+  if (zoneCandidate?.zone !== liveZone) {
+    zoneCandidate = { zone: liveZone, since: now };
+    return;
+  }
+  if (now - zoneCandidate.since < ZONE_HOLD_MS) return;
+  zoneShown = liveZone;
+  zoneCandidate = null;
+  if (now - (zoneShownAt[liveZone] ?? 0) < ZONE_POPUP_REPEAT_MS) return;
+  zoneShownAt[liveZone] = now;
+  showZonePopup(liveZone);
+}
+
+function showZonePopup(zone) {
+  const info = GARMIN_ZONE_INFO[zone - 1];
+  $("zone-popup-title").textContent = `Zone ${zone}: ${info.name}`;
+  $("zone-popup-text").textContent = info.blurb;
+  $("zone-popup").classList.add("visible");
+  clearTimeout(zonePopupTimer);
+  zonePopupTimer = setTimeout(hideZonePopup, ZONE_POPUP_MS);
+}
+
+function hideZonePopup() {
+  $("zone-popup").classList.remove("visible");
+}
+
+function resetZonePopups() {
+  liveZone = null;
+  zoneCandidate = null;
+  zoneShown = null;
+  zoneShownAt = {};
+  hideZonePopup();
 }
 
 function showBanner(text, alert = false) {
@@ -406,6 +488,8 @@ function switchRunner() {
   run.hrMax = 0;
   run.hrPeak = 0;
   recentHr = [];
+  resetZonePopups();
+  buildProgressBar();
   persistRun();
   showBanner(`${other.name} is running`);
   renderRun();
@@ -651,6 +735,7 @@ function bindEvents() {
   $("end-button").addEventListener("click", () => endRun("early"));
   $("switch-button").addEventListener("click", switchRunner);
   $("lock-button").addEventListener("click", () => setLocked(true));
+  $("zone-popup").addEventListener("click", hideZonePopup);
   $("run-hr-tile").addEventListener("click", () => pairHr("prep-hr-message"));
   $("finish-peak-update").addEventListener("click", updateMaxHr);
   $("finish-yes").addEventListener("click", () => settleRun(true));

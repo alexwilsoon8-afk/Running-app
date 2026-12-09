@@ -8,7 +8,7 @@
     <pre id="output"></pre>
     <script type="module">
       import {
-        GARMIN_ZONE_INFO, ZONE_INFO, calculateGarminZones, calculateZones, cuesBetween, describeIntervals, describeSession, sustainedPeak, formatClock, locate, nextDay, parseHeartRate,
+        GARMIN_ZONE_INFO, ZONE_INFO, calculateGarminZones, calculateZones, cuesBetween, describeIntervals, describeProgress, describeSession, intervalProgress, sustainedPeak, formatClock, locate, nextDay, parseHeartRate,
         spokenDuration, spokenSegment, totalSeconds, zoneFor,
       } from "../js/engine.js";
 
@@ -74,6 +74,16 @@
       check("W5D1 steps", describeIntervals(session(5, 1)), "Repeat 2 times: run 5 min, walk 3 min, then run 5 min");
       check("W5D2 steps", describeIntervals(session(5, 2)), "Run 8 min, walk 5 min, run 8 min");
       check("W9 steps", describeIntervals(session(9, 1)), "Run 30 min");
+
+      const w1 = session(1, 1);
+      const progressAt = (t) => describeProgress(intervalProgress(w1, t));
+      check("progress, warm-up", progressAt(10), { now: "Warm-up", ahead: "8 runs and 7 walks to go" });
+      check("progress, first run", progressAt(310), { now: "Run 1 of 8", ahead: "7 runs and 7 walks to go" });
+      check("progress, first walk", progressAt(370), { now: "Walk 1 of 7", ahead: "7 runs and 6 walks to go" });
+      check("progress, last run", progressAt(totalSeconds(w1) - 310), { now: "Run 8 of 8", ahead: "Last run" });
+      check("progress, cool-down", progressAt(totalSeconds(w1) - 10), { now: "Cool-down", ahead: "All runs done" });
+      check("progress, one run", describeProgress(intervalProgress(session(9, 1), 400)), { now: "Run 1 of 1", ahead: "Last run" });
+      check("five zone blurbs", GARMIN_ZONE_INFO.every((z) => z.blurb.length > 20), true);
 
       check("next day", nextDay(1, 1), { week: 1, day: 2 });
       check("next week", nextDay(1, 3), { week: 2, day: 1 });

@@ -29,11 +29,31 @@ export const ZONE_INFO = [
 ];
 
 export const GARMIN_ZONE_INFO = [
-  { name: "Warm up", purpose: "Recovery" },
-  { name: "Easy", purpose: "Endurance" },
-  { name: "Aerobic", purpose: "Stamina" },
-  { name: "Threshold", purpose: "Threshold" },
-  { name: "Maximum", purpose: "Power" },
+  {
+    name: "Warm up",
+    purpose: "Recovery",
+    blurb: "Gets blood flowing to your muscles and helps you recover between the harder parts.",
+  },
+  {
+    name: "Easy",
+    purpose: "Endurance",
+    blurb: "Builds your aerobic base: more tiny blood vessels and mitochondria in your muscles, and better use of fat for fuel.",
+  },
+  {
+    name: "Aerobic",
+    purpose: "Stamina",
+    blurb: "Strengthens your heart and lungs so steady running feels easier for longer.",
+  },
+  {
+    name: "Threshold",
+    purpose: "Threshold",
+    blurb: "Raises the pace you can hold before lactate builds up and forces you to slow down.",
+  },
+  {
+    name: "Maximum",
+    purpose: "Power",
+    blurb: "Pushes your top-end capacity (VO2 max). Very hard to hold, so short bursts only.",
+  },
 ];
 
 export function totalSeconds(segments) {
@@ -57,6 +77,40 @@ export function locate(segments, elapsed) {
 }
 
 // Cues whose moment falls in the (from, to] window of elapsed seconds.
+// Which run or walk this is, and how many of each come after it.
+export function intervalProgress(segments, elapsed) {
+  const place = locate(segments, elapsed);
+  const index = place?.index ?? segments.length;
+  const count = (type, list) => list.filter((segment) => segment.type === type).length;
+  const before = segments.slice(0, index);
+  const after = segments.slice(index + 1);
+  return {
+    type: place?.segment.type ?? null,
+    runNumber: count("run", before) + 1,
+    walkNumber: count("walk", before) + 1,
+    runTotal: count("run", segments),
+    walkTotal: count("walk", segments),
+    runsAfter: count("run", after),
+    walksAfter: count("walk", after),
+  };
+}
+
+export function describeProgress(progress) {
+  const now = {
+    run: `Run ${progress.runNumber} of ${progress.runTotal}`,
+    walk: `Walk ${progress.walkNumber} of ${progress.walkTotal}`,
+    warmup: "Warm-up",
+    cooldown: "Cool-down",
+  }[progress.type] ?? "Finished";
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const parts = [];
+  if (progress.runsAfter) parts.push(plural(progress.runsAfter, "run"));
+  if (progress.walksAfter) parts.push(plural(progress.walksAfter, "walk"));
+  let ahead = `${parts.join(" and ")} to go`;
+  if (!parts.length) ahead = progress.type === "run" ? "Last run" : "All runs done";
+  return { now, ahead };
+}
+
 export function cuesBetween(segments, from, to) {
   const cues = [];
   let end = 0;
