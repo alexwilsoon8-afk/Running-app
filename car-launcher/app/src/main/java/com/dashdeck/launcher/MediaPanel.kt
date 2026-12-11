@@ -109,8 +109,7 @@ class MediaPanel(private val root: View, private val accent: Int) {
             title.text = "Nothing playing"
             artist.text = "Press play to open Spotify"
             source.text = "Music"
-            art.setImageResource(R.drawable.ic_music)
-            art.imageTintList = ColorStateList.valueOf(0x33FFFFFF)
+            showPlaceholderArt()
             play.setImageResource(R.drawable.ic_play)
             return
         }
@@ -125,13 +124,21 @@ class MediaPanel(private val root: View, private val accent: Int) {
             ?: meta.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
         if (bitmap != null) {
             art.imageTintList = null
+            art.setPadding(0, 0, 0, 0)
             art.setImageBitmap(bitmap)
         } else {
-            art.setImageResource(R.drawable.ic_music)
-            art.imageTintList = ColorStateList.valueOf(0x33FFFFFF)
+            showPlaceholderArt()
         }
         val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
         play.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+    }
+
+    /** Music note, kept small so it doesn't fill the whole card. */
+    private fun showPlaceholderArt() {
+        val pad = (40 * context.resources.displayMetrics.density).toInt()
+        art.setPadding(pad, pad, pad, pad)
+        art.setImageResource(R.drawable.ic_music)
+        art.imageTintList = ColorStateList.valueOf(0x33FFFFFF)
     }
 
     private fun appName(pkg: String): String = try {
