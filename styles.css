@@ -593,6 +593,42 @@ legend {
   fill: currentColor;
 }
 
+.mode-choice {
+  display: flex;
+  gap: 12px;
+}
+
+.mode-button {
+  min-width: 180px;
+  border: 2px solid var(--surface-raised);
+}
+
+.mode-button[aria-pressed="true"] {
+  border-color: var(--text);
+  background: var(--accent);
+}
+
+.plan-position {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 160px));
+  gap: 12px;
+}
+
+.plan-position select {
+  min-height: var(--touch);
+  padding: 8px 14px;
+  border: 1px solid var(--text-muted);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings-hint {
+  margin-top: -8px;
+  color: var(--text-muted);
+}
+
 .panel-buttons {
   display: flex;
   gap: 12px;
@@ -1145,6 +1181,28 @@ legend {
 
   .run-progress-text {
     font-size: 20px;
+  }
+
+  .run-tiles {
+    gap: 8px;
+    padding: 0 12px 12px;
+  }
+
+  .tile-title {
+    font-size: 15px;
+  }
+
+  .tile-value {
+    font-size: 34px;
+  }
+
+  .tile-value-text {
+    font-size: 26px;
+  }
+
+  .tile-detail {
+    font-size: 15px;
+    text-align: center;
   }
 
   .actions {

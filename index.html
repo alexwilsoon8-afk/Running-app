@@ -96,14 +96,22 @@
     <main id="screen-prep" class="screen page" hidden>
       <h1 id="prep-title"></h1>
       <p id="prep-session" class="lead"></p>
+      <section class="panel">
+        <h2>Where are you running?</h2>
+        <div class="mode-choice">
+          <button type="button" id="mode-treadmill" class="mode-button">Treadmill</button>
+          <button type="button" id="mode-outside" class="mode-button">Outside</button>
+        </div>
+        <p id="mode-note"></p>
+      </section>
       <section id="prep-hr" class="panel">
-        <p>Start a Treadmill activity on the watch and turn on Broadcast HR, then connect.</p>
+        <p id="prep-hr-intro"></p>
         <p id="prep-hr-status" class="status"></p>
         <p id="prep-hr-message" class="message"></p>
         <button type="button" id="prep-connect" class="secondary">Connect heart rate</button>
       </section>
       <section class="panel">
-        <p>Spotify: music controls on the run screen. Spotify plays in its own app on this tablet.</p>
+        <p>Spotify: music controls on the run screen. Spotify plays in its own app on this device.</p>
         <p id="spotify-status" class="status"></p>
         <p id="spotify-message"></p>
         <div class="panel-buttons">
@@ -162,8 +170,9 @@
           <span id="run-next" class="tile-value tile-value-text"></span>
         </div>
         <div class="tile">
-          <span class="tile-title">Run time left</span>
+          <span id="run-left-title" class="tile-title">Run time left</span>
           <span id="run-left" class="tile-value"></span>
+          <span id="run-left-detail" class="tile-detail"></span>
         </div>
       </footer>
 
@@ -207,6 +216,7 @@
         <div><dt>Time</dt><dd id="finish-time"></dd></div>
         <div><dt>Average HR</dt><dd id="finish-avg-hr"></dd></div>
         <div><dt>Max HR</dt><dd id="finish-max-hr"></dd></div>
+        <div id="finish-distance-row" hidden><dt>Distance</dt><dd id="finish-distance"></dd></div>
       </dl>
       <section id="finish-peak" class="panel" hidden>
         <p id="finish-peak-text" class="status"></p>
@@ -238,6 +248,20 @@
           <input id="settings-use-hr" type="checkbox" />
           <span>Uses a heart rate sensor</span>
         </label>
+        <div class="plan-position">
+          <label class="field">
+            <span>Plan week</span>
+            <select id="settings-week">
+              <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+              <option>6</option><option>7</option><option>8</option><option>9</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Day</span>
+            <select id="settings-day"><option>1</option><option>2</option><option>3</option></select>
+          </label>
+        </div>
+        <p class="settings-hint">Use this to match progress between devices, or to repeat a run.</p>
         <label class="field check">
           <input id="settings-track-weight" type="checkbox" />
           <span>Track weight in weekly check-ins (optional)</span>

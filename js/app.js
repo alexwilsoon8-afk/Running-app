@@ -21,6 +21,7 @@ import {
 } from "./engine.js";
 import { createCheckin } from "./checkin.js";
 import { SpotifyError, SpotifyRemote } from "./spotify.js";
+import { GpsTracker, formatDistance, formatPace } from "./gps.js";
 import { HeartRateMonitor } from "./heart-rate.js";
 import { beep, say, unlockAudio } from "./cues.js";
 import { loadData, newProfile, saveData } from "./store.js";
@@ -38,7 +39,7 @@ const SPOTIFY_POLL_MS = 5000;
 const SPOTIFY_REFRESH_DELAY_MS = 700;
 const SPOTIFY_VOLUME_STEP = 10;
 // Shown before each run, so it's easy to check the tablet has updated.
-const APP_VERSION = "6";
+const APP_VERSION = "7";
 
 const $ = (id) => document.getElementById(id);
 
@@ -60,6 +61,11 @@ let zonePopupTimer = null;
 const spotify = new SpotifyRemote();
 let spotifyNotice = null;
 let spotifyTimer = null;
+const gps = new GpsTracker((metres) => {
+  if (!run) return;
+  if (metres && run.resumedAt) run.distanceM = (run.distanceM ?? 0) + metres;
+  renderOutside();
+});
 let recentHr = [];
 let bannerTimer = null;
 let wakeLock = null;
@@ -189,9 +195,28 @@ function openPrep(profile) {
   $("prep-session").textContent = describeSession(sessionFor(profile.week, profile.day).segments);
   $("prep-hr").hidden = !profile.useHr;
   $("prep-hr-message").textContent = "";
+  renderMode();
   renderHrStatus();
   renderSpotifyStatus();
   showScreen("prep");
+}
+
+function setMode(mode) {
+  data.lastMode = mode;
+  saveData(data);
+  renderMode();
+}
+
+function renderMode() {
+  const outside = data.lastMode === "outside";
+  $("mode-treadmill").setAttribute("aria-pressed", String(!outside));
+  $("mode-outside").setAttribute("aria-pressed", String(outside));
+  $("mode-note").textContent = outside
+    ? "Distance and pace come from this device's GPS. Keep the app open with the screen on: if the screen turns off, the timer and cues can stop. Allow location when asked."
+    : "Treadmill run. No GPS used.";
+  $("prep-hr-intro").textContent = outside
+    ? "Start a Run activity on the watch and turn on Broadcast HR, then connect."
+    : "Start a Treadmill activity on the watch and turn on Broadcast HR, then connect.";
 }
 
 async function pairHr(messageId) {
@@ -240,6 +265,8 @@ function startRun(profile) {
     hrCount: 0,
     hrMax: 0,
     ended: null,
+    mode: data.lastMode === "outside" ? "outside" : "treadmill",
+    distanceM: 0,
   });
   say(spokenSegment(session.segments[0]));
 }
@@ -253,6 +280,9 @@ function beginRun(state) {
   resetZonePopups();
   buildProgressBar();
   startSpotify();
+  if (run.mode === "outside") gps.start();
+  else gps.stop();
+  $("run-left-title").textContent = run.mode === "outside" ? "Distance" : "Run time left";
   $("run-paused").hidden = true;
   $("run-main").hidden = false;
   $("pause-button").textContent = "Pause";
@@ -318,7 +348,8 @@ function renderRun() {
   $("run-next").textContent = place.next
     ? `${SEGMENT_LABELS[place.next.type]} ${formatClock(place.next.seconds)}`
     : "Finish";
-  $("run-left").textContent = formatClock(total - elapsed);
+  if (run.mode === "outside") renderOutside();
+  else $("run-left").textContent = formatClock(total - elapsed);
 
   const other = nextRunner();
   const canSwitch = run.resumedAt && elapsed < SWITCH_RUNNER_SECONDS && other.id !== run.profileId;
@@ -327,6 +358,25 @@ function renderRun() {
 
   renderProgress(elapsed);
   renderRunHr();
+}
+
+const GPS_TEXT = {
+  searching: "Finding GPS",
+  weak: "Weak GPS",
+  denied: "Location blocked",
+  unavailable: "No GPS",
+  off: "GPS off",
+};
+
+function renderOutside() {
+  if (run?.mode !== "outside") return;
+  const metres = run.distanceM ?? 0;
+  const left = formatClock(totalSeconds(run.segments) - elapsedSeconds());
+  $("run-left").textContent = formatDistance(metres);
+  $("run-left-detail").textContent =
+    gps.status === "ok"
+      ? `${formatPace(metres, elapsedSeconds())} · ${left} left`
+      : `${GPS_TEXT[gps.status] ?? "GPS"} · ${left} left`;
 }
 
 function buildProgressBar() {
@@ -545,6 +595,7 @@ function resumeRun() {
   unlockAudio();
   run.resumedAt = Date.now();
   lastElapsed = elapsedSeconds();
+  gps.restart();
   $("run-paused").hidden = true;
   $("run-main").hidden = false;
   $("pause-button").textContent = "Pause";
@@ -611,6 +662,7 @@ function endRun(reason) {
   releaseWakeLock();
   setLocked(false);
   clearInterval(spotifyTimer);
+  gps.stop();
   renderFinish();
 }
 
@@ -622,6 +674,9 @@ function renderFinish() {
   $("finish-time").textContent = formatClock(run.accumulatedMs / 1000);
   $("finish-avg-hr").textContent = run.hrCount ? Math.round(run.hrSum / run.hrCount) : "--";
   $("finish-max-hr").textContent = run.hrCount ? run.hrMax : "--";
+  const outside = run.mode === "outside";
+  $("finish-distance-row").hidden = !outside;
+  $("finish-distance").textContent = formatDistance(run.distanceM ?? 0);
   const profile = profileById(run.profileId);
   const newPeak = profile.useHr && profile.maxHr && run.hrPeak > profile.maxHr;
   $("finish-peak").hidden = !newPeak;
@@ -650,7 +705,8 @@ function settleRun(counted) {
     day: run.day,
     completed: counted,
     duration: Math.round(run.accumulatedMs / 1000),
-    distance: null,
+    distance: run.mode === "outside" ? Math.round(run.distanceM ?? 0) : null,
+    mode: run.mode ?? "treadmill",
     averageHr: run.hrCount ? Math.round(run.hrSum / run.hrCount) : null,
     maxHr: run.hrCount ? run.hrMax : null,
     effort: null,
@@ -699,6 +755,8 @@ function openSettings(profile) {
   });
   renderZoneMethod();
   $("settings-ceiling").value = shown.hrCeiling ?? "";
+  $("settings-week").value = shown.week;
+  $("settings-day").value = shown.day;
   $("settings-message").textContent = "";
   $("settings-hr-message").textContent = "";
   $("settings-delete").hidden = !profile;
@@ -777,6 +835,11 @@ function saveSettings(event) {
   Object.assign(selected, readZoneDetails());
   selected.zones = entered ? zones : null;
   selected.hrCeiling = Number($("settings-ceiling").value) || null;
+  const week = Number($("settings-week").value);
+  const day = Number($("settings-day").value);
+  if (week !== selected.week || day !== selected.day) {
+    Object.assign(selected, { week, day, planComplete: false });
+  }
   saveData(data);
   renderHome();
 }
@@ -817,6 +880,8 @@ function bindEvents() {
   $("sp-down").addEventListener("click", () => changeSpotifyVolume(-SPOTIFY_VOLUME_STEP));
   $("sp-up").addEventListener("click", () => changeSpotifyVolume(SPOTIFY_VOLUME_STEP));
   $("prep-start").addEventListener("click", () => startRun(selected));
+  $("mode-treadmill").addEventListener("click", () => setMode("treadmill"));
+  $("mode-outside").addEventListener("click", () => setMode("outside"));
   $("pause-button").addEventListener("click", () => (run.resumedAt ? pauseRun() : resumeRun()));
   $("resume-button").addEventListener("click", resumeRun);
   $("end-button").addEventListener("click", () => endRun("early"));

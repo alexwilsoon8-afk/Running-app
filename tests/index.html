@@ -13,6 +13,7 @@
       } from "../js/engine.js";
 
       const logic = await import("../js/checkin-logic.js");
+      const gps = await import("../js/gps.js");
       const lines = [];
       let failures = 0;
       function check(name, actual, expected) {
@@ -126,6 +127,20 @@
       check("HR uint8", parseHeartRate(new DataView(new Uint8Array([0x00, 150]).buffer)), 150);
       check("HR uint16", parseHeartRate(new DataView(new Uint8Array([0x01, 0x2c, 0x01]).buffer)), 300);
       check("HR with RR data", parseHeartRate(new DataView(new Uint8Array([0x10, 72, 0x20, 0x03]).buffer)), 72);
+
+      // Outside runs
+      const at0 = { lat: 51.5, lon: -0.1, accuracy: 8, time: 0 };
+      const north = (m, t, accuracy = 8) => ({ lat: 51.5 + m / 111195, lon: -0.1, accuracy, time: t * 1000 });
+      check("100 m apart", Math.round(gps.metresBetween(at0, north(100, 0))), 100);
+      check("first fix adds nothing", gps.stepDistance(null, at0).add, 0);
+      check("normal step counts", Math.round(gps.stepDistance(at0, north(10, 4)).add), 10);
+      check("tiny jitter ignored", gps.stepDistance(at0, north(3, 4)).add, 0);
+      check("inaccurate fix ignored", gps.stepDistance(at0, north(10, 4, 60)).add, 0);
+      check("GPS jump ignored", gps.stepDistance(at0, north(200, 4)).add, 0);
+      check("jitter keeps anchor", gps.stepDistance(at0, north(3, 4)).last, at0);
+      check("distance text", gps.formatDistance(1234), "1.23 km");
+      check("pace text", gps.formatPace(1000, 450), "7:30 /km");
+      check("no pace yet", gps.formatPace(20, 30), "--");
 
       // Weekly check-in
       const day = 86400000;
